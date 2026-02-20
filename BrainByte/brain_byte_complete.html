@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brain Byte - Offline Learning Platform</title>
+    <style>
+        :root {
+            --primary: #6a11cb;
+            --secondary: #00bfff;
+            --success: #2ecc71;
+            --danger: #ff6b6b;
+            --dark: #0f0c29;
+            --darker: #0a081a;
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --text: #eef0ff;
+            --muted: #a9a3bf;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', Arial, sans-serif; background: linear-gradient(135deg, var(--darker), var(--dark)); color: var(--text); min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding: 20px; background: var(--card-bg); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); flex-wrap: wrap; gap: 20px; }
+        .logo { font-size: 24px; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .user-info { display: flex; align-items: center; gap: 20px; font-size: 14px; flex-wrap: wrap; }
+        .stats { display: flex; gap: 20px; }
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 20px; font-weight: bold; color: var(--secondary); }
+        .stat-label { font-size: 12px; color: var(--muted); }
+        nav { display: flex; gap: 10px; flex-wrap: wrap; width: 100%; margin-top: 20px; }
+        nav button { background: transparent; border: 2px solid rgba(255,255,255,0.1); color: var(--text); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        nav button.active { background: var(--primary); border-color: var(--primary); color: white; }
+        nav button:hover { border-color: var(--secondary); }
+        .section { display: none; }
+        .section.active { display: block; }
+        .setup-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .setup-modal.hidden { display: none; }
+        .setup-card { background: var(--dark); padding: 40px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); max-width: 400px; text-align: center; }
+        .setup-card h2 { margin-bottom: 20px; font-size: 28px; }
+        .setup-card input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; background: rgba(255,255,255,0.05); color: var(--text); font-size: 14px; }
+        .setup-card button { width: 100%; padding: 12px; margin-top: 20px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; font-size: 16px; }
+        .quiz-container { max-width: 600px; margin: 0 auto; }
+        .quiz-header { background: var(--card-bg); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .quiz-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .quiz-buttons button { padding: 12px; background: var(--card-bg); border: 1px solid rgba(255,255,255,0.1); color: var(--text); border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .quiz-buttons button:hover { background: var(--primary); border-color: var(--primary); }
+        .question-card { background: var(--card-bg); padding: 30px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .question-card h3 { margin-bottom: 20px; color: var(--secondary); }
+        .progress-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary)); transition: width 0.3s; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option { padding: 15px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; cursor: pointer; transition: all 0.3s; text-align: left; }
+        .option:hover { background: rgba(255,255,255,0.05); border-color: var(--secondary); }
+        .option.correct { background: var(--success); border-color: var(--success); }
+        .option.incorrect { background: var(--danger); border-color: var(--danger); }
+        .race-mode-container { max-width: 800px; margin: 0 auto; }
+        .race-header { background: var(--card-bg); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .race-question { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; text-align: center; }
+        .race-question h3 { color: var(--secondary); margin-bottom: 15px; }
+        .timer { font-size: 48px; color: var(--secondary); font-weight: bold; margin: 20px 0; }
+        .race-track { background: linear-gradient(90deg, #1a1a1a 0%, #333 50%, #1a1a1a 100%); padding: 20px; border-radius: 8px; position: relative; height: 100px; margin: 20px 0; overflow: hidden; }
+        .race-car { position: absolute; top: 50%; transform: translateY(-50%); width: 50px; height: 30px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: left 0.3s; border: 2px solid var(--secondary); }
+        .race-car.opponent { background: linear-gradient(135deg, var(--danger), #ff9999); border-color: var(--danger); }
+        .race-finish-line { position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background: repeating-linear-gradient(90deg, white, white 10px, black 10px, black 20px); }
+        .badges-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; margin: 20px 0; }
+        .badge { background: var(--card-bg); padding: 20px; border-radius: 12px; text-align: center; border: 2px solid rgba(255,255,255,0.1); transition: all 0.3s; cursor: default; }
+        .badge.unlocked { border-color: var(--secondary); box-shadow: 0 0 10px rgba(0, 191, 255, 0.3); }
+        .badge .emoji { font-size: 40px; margin-bottom: 10px; }
+        .badge .name { font-size: 12px; font-weight: bold; color: var(--text); }
+        .badge.locked .emoji { opacity: 0.3; }
+        .badge.locked { opacity: 0.5; }
+        .cosmetics-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; margin: 20px 0; }
+        .cosmetic-item { background: var(--card-bg); padding: 20px; border-radius: 12px; text-align: center; border: 2px solid rgba(255,255,255,0.1); transition: all 0.3s; cursor: pointer; }
+        .cosmetic-item:hover { border-color: var(--secondary); }
+        .cosmetic-item.unlocked { border-color: var(--success); background: rgba(46, 204, 113, 0.1); }
+        .cosmetic-emoji { font-size: 40px; margin-bottom: 10px; }
+        .cosmetic-name { font-weight: bold; margin-bottom: 5px; }
+        .cosmetic-cost { font-size: 12px; color: var(--muted); }
+        .chatroom-container { display: flex; flex-direction: column; height: 600px; background: var(--card-bg); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; }
+        .tab-controls { display: flex; gap: 10px; padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); }
+        .tab-btn { padding: 8px 16px; background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text); border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.3s; }
+        .tab-btn.active { background: var(--primary); border-color: var(--primary); }
+        .messages-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .message { background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; border-left: 3px solid var(--secondary); }
+        .message .author { font-weight: bold; color: var(--secondary); font-size: 12px; margin-bottom: 4px; }
+        .message .text { word-wrap: break-word; }
+        .message .timestamp { font-size: 11px; color: var(--muted); margin-top: 4px; }
+        .message-input-area { padding: 20px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 10px; }
+        .message-input-area input { flex: 1; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: var(--text); font-size: 14px; }
+        .message-input-area button { padding: 12px 20px; background: var(--primary); border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; }
+        .message-input-area select { padding: 12px; background: var(--card-bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: var(--text); font-weight: 600; cursor: pointer; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .dashboard-card { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); text-align: center; }
+        .dashboard-card .value { font-size: 32px; font-weight: bold; color: var(--secondary); margin: 10px 0; }
+        .dashboard-card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+        .weak-topics, .topic-analytics { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+        .weak-topics h3, .topic-analytics h3 { margin-bottom: 15px; color: var(--secondary); }
+        .topic-list { display: flex; flex-direction: column; gap: 10px; }
+        .topic-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: rgba(255,255,255,0.02); border-radius: 6px; }
+        .topic-item .errors { background: var(--danger); padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .topic-item .avg-score { background: var(--success); padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .topic-item .days-ago { background: var(--muted); padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .btn { padding: 12px 24px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; transition: transform 0.2s; }
+        .btn:hover { transform: translateY(-2px); }
+        .score-display { text-align: center; padding: 40px; background: var(--card-bg); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+        .score-display h2 { font-size: 48px; color: var(--secondary); margin: 20px 0; }
+        .score-display p { font-size: 18px; color: var(--muted); margin-bottom: 20px; }
+        .profile-switch { background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); text-align: center; cursor: pointer; transition: all 0.3s; }
+        .profile-switch:hover { background: var(--primary); }
+        .warning-badge { background: var(--danger); padding: 8px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; display: inline-block; }
+    </style>
+</head>
+<body>
+    <div id="setupModal" class="setup-modal">
+        <div class="setup-card">
+            <h2>🧠 Brain Byte</h2>
+            <p style="color: var(--muted); margin-bottom: 20px;">Welcome! Enter your name to get started.</p>
+            <input type="text" id="nameInput" placeholder="Enter your name" autofocus>
+            <button onclick="setupUser()">Start Learning</button>
+            <div style="margin-top: 20px; font-size: 12px; color: var(--muted);"><p>💾 All data saved locally • 🔒 Private & Secure</p></div>
+        </div>
+    </div>
+
+    <div class="container" id="mainContainer" style="display: none;">
+        <header>
+            <div class="logo">🧠 Brain Byte</div>
+            <div class="user-info">
+                <div><p style="margin: 0; font-size: 14px; color: var(--muted);">User:</p><p id="currentUser" style="margin: 0; font-weight: bold;">-</p></div>
+                <div class="stats">
+                    <div class="stat-item"><div class="stat-value" id="userStudyXP">0</div><div class="stat-label">📚 Study XP</div></div>
+                    <div class="stat-item"><div class="stat-value" id="userRaceXP">0</div><div class="stat-label">🏎️ Race XP</div></div>
+                    <div class="stat-item"><div class="stat-value" id="userStreak">0</div><div class="stat-label">🔥 Streak</div></div>
+                </div>
+                <button class="profile-switch" onclick="switchProfile()">Switch Profile</button>
+            </div>
+            <nav>
+                <button class="nav-btn active" onclick="showSection('quizzes')">📚 Quizzes</button>
+                <button class="nav-btn" onclick="showSection('racemode')">🏎️ Race Mode</button>
+                <button class="nav-btn" onclick="showSection('chatroom')">💬 Study Notes</button>
+                <button class="nav-btn" onclick="showSection('dashboard')">📊 Dashboard</button>
+                <button class="nav-btn" onclick="showSection('cosmetics')">🎨 Shop</button>
+            </nav>
+        </header>
+
+        <section id="quizzes" class="section active">
+            <div class="quiz-container">
+                <div class="quiz-header"><h2>📚 Quizzes</h2><p style="color: var(--muted); margin: 10px 0 0 0;">Test your knowledge and earn Study XP!</p></div>
+                <div class="quiz-buttons">
+                    <button onclick="startQuiz('Chemistry')">🧪 Chemistry</button>
+                    <button onclick="startQuiz('Biology')">🧬 Biology</button>
+                </div>
+                <div id="quizContent" style="display: none;">
+                    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                    <div class="question-card" id="questionCard"></div>
+                    <div style="display: flex; gap: 10px;"><button class="btn" onclick="skipQuestion()" style="flex: 1; background: var(--card-bg); border: 1px solid rgba(255,255,255,0.1); color: var(--text);">Skip</button><button class="btn" id="nextBtn" onclick="nextQuestion()" style="flex: 1; display: none;">Next</button></div>
+                </div>
+                <div id="quizResults" style="display: none;">
+                    <div class="score-display"><h2 id="finalScore">0%</h2><p id="scoreMessage">Great effort!</p><p style="font-size: 16px; margin: 20px 0;">Earned <span id="xpEarned" style="color: var(--secondary); font-weight: bold;">+0</span> Study XP</p><button class="btn" onclick="endQuiz()" style="margin-top: 20px;">Back to Quizzes</button></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="racemode" class="section">
+            <div class="race-mode-container">
+                <div class="race-header"><h2>🏎️ 30 Second Knowledge Race</h2><p style="color: var(--muted); margin: 10px 0 0 0;">Answer questions as fast as you can! Correct answers boost your speed. Race against the AI for 30 seconds!</p><button class="btn" onclick="startRaceMode()" style="margin-top: 20px; width: 100%;">Start Race</button></div>
+                <div id="raceContent" style="display: none;">
+                    <div class="race-question"><div class="timer" id="raceTimer">30</div><h3 id="raceQuestionText">Question...</h3></div>
+                    <div class="race-track"><div class="race-car" id="playerCar" style="left: 0%;">🏎️</div><div class="race-car opponent" id="opponentCar" style="left: 0%;">🤖</div><div class="race-finish-line"></div></div>
+                    <div id="raceOptions" class="options" style="gap: 8px; margin: 20px 0;"></div>
+                </div>
+                <div id="raceResults" style="display: none;">
+                    <div class="score-display"><h2 id="raceResultMessage">Race Complete!</h2><p id="raceResultDetail">Questions answered correctly</p><p style="font-size: 16px; margin: 20px 0;">Earned <span id="raceXpEarned" style="color: var(--secondary); font-weight: bold;">+0</span> Race XP</p><div id="raceNewBadges" style="margin: 20px 0;"></div><button class="btn" onclick="endRaceMode()" style="margin-top: 20px;">Back to Race Mode</button></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="chatroom" class="section">
+            <h2>💬 Study Notes</h2>
+            <p style="color: var(--muted); margin-bottom: 20px;">Share knowledge, keep personal notes, and collaborate with peers!</p>
+            <div class="chatroom-container">
+                <div class="tab-controls">
+                    <button class="tab-btn active" onclick="switchChatTab('shared')">📡 Shared Board</button>
+                    <button class="tab-btn" onclick="switchChatTab('private')">📝 My Notes</button>
+                </div>
+                <div id="sharedTab" style="display: flex; flex-direction: column; height: 100%;">
+                    <div class="messages-area" id="sharedBoardArea"></div>
+                    <div class="message-input-area">
+                        <select id="shareSubject">
+                            <option value="Chemistry">🧪 Chemistry</option>
+                            <option value="Biology">🧬 Biology</option>
+                            <option value="English">📖 English</option>
+                        </select>
+                        <input type="text" id="sharedNoteInput" placeholder="Share a study tip..." maxlength="500">
+                        <button onclick="postSharedNote()">Post</button>
+                    </div>
+                </div>
+                <div id="privateTab" style="display: none; flex-direction: column; height: 100%;">
+                    <div class="messages-area" id="privateNotesArea"></div>
+                    <div class="message-input-area">
+                        <select id="privateSubject">
+                            <option value="Chemistry">🧪 Chemistry</option>
+                            <option value="Biology">🧬 Biology</option>
+                            <option value="English">📖 English</option>
+                        </select>
+                        <input type="text" id="privateNoteInput" placeholder="Add personal note..." maxlength="500">
+                        <button onclick="postPrivateNote()">Save</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="dashboard" class="section">
+            <h2>📊 Weekly Review Dashboard</h2>
+            <div class="dashboard-grid">
+                <div class="dashboard-card"><div class="label">Current Streak</div><div class="value" id="dashStreak">0</div><div style="font-size: 24px;">🔥</div></div>
+                <div class="dashboard-card"><div class="label">Study XP</div><div class="value" id="dashStudyXP">0</div><div style="font-size: 24px;">📚</div></div>
+                <div class="dashboard-card"><div class="label">Race XP</div><div class="value" id="dashRaceXP">0</div><div style="font-size: 24px;">🏎️</div></div>
+                <div class="dashboard-card"><div class="label">Quizzes Completed</div><div class="value" id="dashQuizzes">0</div><div style="font-size: 24px;">✅</div></div>
+            </div>
+            <div class="topic-analytics"><h3>📈 Topic Performance (Average Score)</h3><div class="topic-list" id="topicAnalyticsList"><p style="color: var(--muted); text-align: center;">Complete quizzes to see analytics</p></div></div>
+            <div class="weak-topics"><h3>⚠️ Topics Needing Review (by Errors)</h3><div class="topic-list" id="weakTopicsList"><p style="color: var(--muted); text-align: center;">Complete quizzes to identify weak areas</p></div></div>
+            <div class="topic-analytics"><h3>📅 Subject Practice Status</h3><div class="topic-list" id="subjectPracticeList"><p style="color: var(--muted); text-align: center;">Complete a quiz to start tracking</p></div></div>
+        </section>
+
+        <section id="cosmetics" class="section">
+            <h2>🎨 Cosmetics Shop</h2>
+            <p style="color: var(--muted); margin-bottom: 20px;">Unlock car colors, themes, and tracks with Race XP!</p>
+            <div style="background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px;"><p style="margin: 0;">Your Race XP: <span id="shopRaceXP" style="color: var(--secondary); font-weight: bold;">0</span></p></div>
+            <h3 style="margin-top: 30px; color: var(--secondary);">🚗 Car Colors</h3>
+            <div class="cosmetics-container" id="carColorsContainer"></div>
+            <h3 style="margin-top: 30px; color: var(--secondary);">🎨 Themes</h3>
+            <div class="cosmetics-container" id="themesContainer"></div>
+            <h3 style="margin-top: 30px; color: var(--secondary);">🏁 Tracks</h3>
+            <div class="cosmetics-container" id="tracksContainer"></div>
+            <h3 style="margin-top: 30px; color: var(--secondary);">🏆 Badges Earned</h3>
+            <div class="badges-container" id="badgesContainer"></div>
+        </section>
+    </div>
+
+    <script>
+        const quizData = {
+            Chemistry: [
+                {"question":"What is the pH of a neutral solution?","options":["5","7","9","14"],"answer":"7","topic":"Acids, Bases & pH"},
+                {"question":"Which particle has a negative charge?","options":["Proton","Neutron","Electron","Nucleus"],"answer":"Electron","topic":"Atoms & Structure"},
+                {"question":"What is the chemical formula for water?","options":["H2O","CO2","NaCl","O2"],"answer":"H2O","topic":"Chemical Formulas"},
+                {"question":"Which gas is released when acids react with metals?","options":["Oxygen","Hydrogen","Nitrogen","Carbon dioxide"],"answer":"Hydrogen","topic":"Reactions"},
+                {"question":"What is the main product at the anode during electrolysis?","options":["Bromine","Lead","Hydrogen","Oxygen"],"answer":"Bromine","topic":"Electrolysis"},
+                {"question":"What is the relative atomic mass of carbon?","options":["12","6","14","24"],"answer":"12","topic":"Atoms & Structure"},
+                {"question":"Which method separates mixtures by solubility?","options":["Chromatography","Filtration","Evaporation","Distillation"],"answer":"Chromatography","topic":"Experimental Techniques"},
+                {"question":"An exothermic reaction does what?","options":["Absorbs heat","Releases heat","Creates matter","Creates energy"],"answer":"Releases heat","topic":"Energetics"},
+                {"question":"Which element is most reactive?","options":["Gold","Potassium","Copper","Iron"],"answer":"Potassium","topic":"Metals & Reactivity"},
+                {"question":"What is the pH of a strong acid?","options":["1","7","13","8"],"answer":"1","topic":"Acids, Bases & pH"}
+            ],
+            Biology: [
+                {"question":"Which organelle is the powerhouse of the cell?","options":["Nucleus","Mitochondria","Ribosome","Chloroplast"],"answer":"Mitochondria","topic":"Cell Structure"},
+                {"question":"What process moves molecules from high to low concentration?","options":["Osmosis","Active transport","Diffusion","Transpiration"],"answer":"Diffusion","topic":"Cell Transport"},
+                {"question":"Which macromolecule stores genetic information?","options":["Protein","DNA","Lipid","Vitamin"],"answer":"DNA","topic":"Genetics"},
+                {"question":"Enzymes speed reactions by lowering what?","options":["Temperature","Pressure","Activation energy","Volume"],"answer":"Activation energy","topic":"Enzymes"},
+                {"question":"Where does photosynthesis occur?","options":["Roots","Leaves","Stomata","Xylem"],"answer":"Leaves","topic":"Plant Nutrition"},
+                {"question":"What is the human breathing muscle?","options":["Heart","Diaphragm","Liver","Kidney"],"answer":"Diaphragm","topic":"Respiration"},
+                {"question":"What carries blood away from the heart?","options":["Vein","Artery","Capillary","Bronchiole"],"answer":"Artery","topic":"Transport Systems"},
+                {"question":"Which part controls balance?","options":["Cerebrum","Cerebellum","Medulla","Hypothalamus"],"answer":"Cerebellum","topic":"Coordination"},
+                {"question":"Pathogens cause what?","options":["Infection","Photosynthesis","Respiration","Nutrition"],"answer":"Infection","topic":"Diseases & Immunity"},
+                {"question":"Which system removes waste?","options":["Digestive","Respiratory","Excretory","Nervous"],"answer":"Excretory","topic":"Homeostasis"}
+            ]
+        };
+
+        const cosmetics = {
+            carColors: [
+                { id: 'red', name: 'Red Car', emoji: '🔴', cost: 0, default: true },
+                { id: 'blue', name: 'Blue Car', emoji: '🔵', cost: 100 },
+                { id: 'green', name: 'Green Car', emoji: '🟢', cost: 150 },
+                { id: 'gold', name: 'Gold Car', emoji: '🟡', cost: 200 }
+            ],
+            themes: [
+                { id: 'classic', name: 'Classic', emoji: '⛅', cost: 0, default: true },
+                { id: 'neon', name: 'Neon', emoji: '🌃', cost: 300 },
+                { id: 'space', name: 'Space', emoji: '🌌', cost: 500 }
+            ],
+            tracks: [
+                { id: 'highway', name: 'Highway', emoji: '🛣️', cost: 0, default: true },
+                { id: 'desert', name: 'Desert', emoji: '🏜️', cost: 250 },
+                { id: 'mountain', name: 'Mountain', emoji: '⛰️', cost: 400 }
+            ]
+        };
+
+        const badges = [
+            { id: 'first_race', name: 'First Race', emoji: '🏁', condition: 'racesCompleted >= 1' },
+            { id: 'first_win', name: 'First Win', emoji: '🏆', condition: 'racesWon >= 1' },
+            { id: 'three_wins', name: '3 Wins Row', emoji: '⭐', condition: 'winStreak >= 3' },
+            { id: 'five_races', name: '5 Races', emoji: '🎯', condition: 'racesCompleted >= 5' },
+            { id: 'perfect_race', name: 'Perfect Score', emoji: '💯', condition: 'perfectRaces >= 1' },
+            { id: 'speed_demon', name: 'Speed Demon', emoji: '⚡', condition: 'raceXP >= 500' }
+        ];
+
+        let currentUser = null;
+        let currentQuiz = null;
+        let currentQuestionIndex = 0;
+        let quizTotalCorrect = 0;
+        let raceMode = false;
+        let raceActive = false;
+        let raceTimerInterval = null;
+        let playerPosition = 0;
+        let opponentPosition = 0;
+        let raceCorrectAnswers = 0;
+        let raceTotalAnswers = 0;
+        let raceQuestions = [];
+        let currentRaceQuestionIndex = 0;
+        let raceStartTime = 30;
+        let currentChatTab = 'shared';
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem('brainbit_shared_board')) {
+                localStorage.setItem('brainbit_shared_board', JSON.stringify([]));
+            }
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = savedUser;
+                document.getElementById('setupModal').classList.add('hidden');
+                document.getElementById('mainContainer').style.display = 'block';
+                loadUserData();
+            }
+        });
+
+        function setupUser() {
+            const name = document.getElementById('nameInput').value.trim();
+            if (!name) {
+                alert('Please enter a name!');
+                return;
+            }
+            currentUser = name;
+            localStorage.setItem('currentUser', name);
+            const profileKey = `brainbit_profile_${name}`;
+            if (!localStorage.getItem(profileKey)) {
+                localStorage.setItem(profileKey, JSON.stringify({
+                    studyXP: 0, raceXP: 0, streak: 0, quizzesCompleted: 0,
+                    racesCompleted: 0, racesWon: 0, winStreak: 0, perfectRaces: 0,
+                    badges: [], unlockedCosmetics: ['red', 'classic', 'highway'],
+                    lastQuizDate: null, lastPracticed: { Chemistry: null, Biology: null },
+                    quizHistory: [], privateNotes: []
+                }));
+            }
+            document.getElementById('setupModal').classList.add('hidden');
+            document.getElementById('mainContainer').style.display = 'block';
+            loadUserData();
+        }
+
+        function loadUserData() {
+            document.getElementById('currentUser').textContent = currentUser;
+            updateUserStats();
+            loadSharedBoard();
+            loadPrivateNotes();
+            updateDashboard();
+            displayCosmetics();
+        }
+
+        function getUserProfile() {
+            const profileKey = `brainbit_profile_${currentUser}`;
+            const profile = localStorage.getItem(profileKey);
+            return profile ? JSON.parse(profile) : null;
+        }
+
+        function saveUserProfile(profile) {
+            const profileKey = `brainbit_profile_${currentUser}`;
+            localStorage.setItem(profileKey, JSON.stringify(profile));
+        }
+
+        function updateUserStats() {
+            const profile = getUserProfile();
+            if (profile) {
+                document.getElementById('userStudyXP').textContent = profile.studyXP || 0;
+                document.getElementById('userRaceXP').textContent = profile.raceXP || 0;
+                document.getElementById('userStreak').textContent = profile.streak || 0;
+            }
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            event.target.classList.add('active');
+            if (sectionId === 'chatroom') {
+                switchChatTab('shared');
+            }
+        }
+
+        function switchChatTab(tab) {
+            currentChatTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('sharedTab').style.display = tab === 'shared' ? 'flex' : 'none';
+            document.getElementById('privateTab').style.display = tab === 'private' ? 'flex' : 'none';
+            if (tab === 'shared') loadSharedBoard();
+            else loadPrivateNotes();
+        }
+
+        // ===== QUIZ =====
+        function startQuiz(subject) {
+            currentQuiz = subject;
+            currentQuestionIndex = 0;
+            quizTotalCorrect = 0;
+            document.querySelector('.quiz-buttons').style.display = 'none';
+            document.getElementById('quizContent').style.display = 'block';
+            document.getElementById('quizResults').style.display = 'none';
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            const questions = quizData[currentQuiz];
+            const question = questions[currentQuestionIndex];
+            const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            let html = `<h3>Q${currentQuestionIndex + 1} of ${questions.length}: ${question.question}</h3><p style="color: var(--muted); font-size: 12px; margin-bottom: 15px;">Topic: ${question.topic}</p><div class="options">`;
+            question.options.forEach((option) => {
+                html += `<div class="option" onclick="selectAnswer('${option}')">${option}</div>`;
+            });
+            html += '</div>';
+            document.getElementById('questionCard').innerHTML = html;
+            document.getElementById('nextBtn').style.display = 'none';
+        }
+
+        function selectAnswer(answer) {
+            const questions = quizData[currentQuiz];
+            const question = questions[currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+            let isCorrect = false;
+            options.forEach(opt => {
+                opt.classList.remove('correct', 'incorrect');
+                if (opt.textContent === answer) {
+                    if (answer === question.answer) {
+                        opt.classList.add('correct');
+                        isCorrect = true;
+                        quizTotalCorrect++;
+                    } else {
+                        opt.classList.add('incorrect');
+                    }
+                }
+                if (opt.textContent === question.answer && answer !== question.answer) {
+                    opt.classList.add('correct');
+                }
+            });
+            logQuizAttempt(currentQuiz, question.topic, isCorrect);
+            document.getElementById('nextBtn').style.display = 'block';
+        }
+
+        function logQuizAttempt(subject, topic, correct) {
+            const profile = getUserProfile();
+            profile.quizHistory = profile.quizHistory || [];
+            profile.quizHistory.push({
+                subject: subject, topic: topic, correct: correct,
+                timestamp: new Date().toISOString()
+            });
+            saveUserProfile(profile);
+        }
+
+        function skipQuestion() {
+            const questions = quizData[currentQuiz];
+            const question = questions[currentQuestionIndex];
+            logQuizAttempt(currentQuiz, question.topic, false);
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            const questions = quizData[currentQuiz];
+            if (currentQuestionIndex < questions.length) {
+                displayQuestion();
+            } else {
+                endQuizSession();
+            }
+        }
+
+        function endQuizSession() {
+            const questions = quizData[currentQuiz];
+            const percentage = Math.round((quizTotalCorrect / questions.length) * 100);
+            const xpEarned = Math.round(percentage / 10) * 10;
+            const profile = getUserProfile();
+            profile.studyXP = (profile.studyXP || 0) + xpEarned;
+            profile.quizzesCompleted = (profile.quizzesCompleted || 0) + 1;
+            profile.lastPracticed = profile.lastPracticed || {};
+            profile.lastPracticed[currentQuiz] = new Date().toDateString();
+            updateStreak();
+            saveUserProfile(profile);
+            updateUserStats();
+            document.getElementById('quizContent').style.display = 'none';
+            document.getElementById('quizResults').style.display = 'block';
+            document.getElementById('finalScore').textContent = percentage + '%';
+            document.getElementById('scoreMessage').textContent = percentage >= 70 ? '🎉 Excellent!' : '💪 Good effort!';
+            document.getElementById('xpEarned').textContent = '+' + xpEarned;
+        }
+
+        function endQuiz() {
+            document.querySelector('.quiz-buttons').style.display = 'grid';
+            document.getElementById('quizContent').style.display = 'none';
+            document.getElementById('quizResults').style.display = 'none';
+            currentQuiz = null;
+            updateDashboard();
+        }
+
+        function updateStreak() {
+            const profile = getUserProfile();
+            const today = new Date().toDateString();
+            if (profile.lastQuizDate !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                if (profile.lastQuizDate === yesterday.toDateString()) {
+                    profile.streak = (profile.streak || 0) + 1;
+                } else {
+                    profile.streak = 1;
+                }
+                profile.lastQuizDate = today;
+            }
+        }
+
+        // ===== RACE MODE =====
+        function startRaceMode() {
+            raceMode = true;
+            raceCorrectAnswers = 0;
+            raceTotalAnswers = 0;
+            playerPosition = 0;
+            opponentPosition = 0;
+            raceActive = true;
+            raceStartTime = 30;
+            document.getElementById('raceContent').style.display = 'block';
+            document.getElementById('raceResults').style.display = 'none';
+            document.getElementById('playerCar').style.left = '0%';
+            document.getElementById('opponentCar').style.left = '0%';
+            raceQuestions = [...quizData.Chemistry, ...quizData.Biology].sort(() => Math.random() - 0.5);
+            currentRaceQuestionIndex = 0;
+            document.getElementById('raceTimer').textContent = raceStartTime;
+            raceTimerInterval = setInterval(() => {
+                raceStartTime--;
+                document.getElementById('raceTimer').textContent = raceStartTime;
+                if (raceStartTime <= 0) {
+                    clearInterval(raceTimerInterval);
+                    finishRace();
+                }
+            }, 1000);
+            displayRaceQuestion();
+        }
+
+        function displayRaceQuestion() {
+            if (!raceActive) return;
+            const question = raceQuestions[currentRaceQuestionIndex % raceQuestions.length];
+            document.getElementById('raceQuestionText').textContent = question.question;
+            let optionsHtml = '';
+            question.options.forEach(opt => {
+                optionsHtml += `<div class="option" onclick="answerRaceQuestion('${opt}')">${opt}</div>`;
+            });
+            document.getElementById('raceOptions').innerHTML = optionsHtml;
+            if (Math.random() < 0.7) {
+                opponentPosition = Math.min(opponentPosition + 8, 100);
+            }
+            document.getElementById('opponentCar').style.left = opponentPosition + '%';
+        }
+
+        function answerRaceQuestion(answer) {
+            if (!raceActive) return;
+            const question = raceQuestions[currentRaceQuestionIndex % raceQuestions.length];
+            raceTotalAnswers++;
+            if (answer === question.answer) {
+                raceCorrectAnswers++;
+                playerPosition = Math.min(playerPosition + 12, 100);
+            } else {
+                playerPosition = Math.max(playerPosition - 4, 0);
+            }
+            document.getElementById('playerCar').style.left = playerPosition + '%';
+            currentRaceQuestionIndex++;
+            if (playerPosition >= 100 || opponentPosition >= 100 || raceStartTime <= 0) {
+                raceActive = false;
+                clearInterval(raceTimerInterval);
+                finishRace();
+            } else {
+                displayRaceQuestion();
+            }
+        }
+
+        function finishRace() {
+            clearInterval(raceTimerInterval);
+            const profile = getUserProfile();
+            const accuracy = raceTotalAnswers > 0 ? Math.round((raceCorrectAnswers / raceTotalAnswers) * 100) : 0;
+            const raceXpEarned = Math.round(accuracy / 10) * 10;
+            const won = playerPosition >= 100 && playerPosition > opponentPosition;
+            profile.raceXP = (profile.raceXP || 0) + raceXpEarned;
+            profile.racesCompleted = (profile.racesCompleted || 0) + 1;
+            profile.winStreak = won ? (profile.winStreak || 0) + 1 : 0;
+            if (won) profile.racesWon = (profile.racesWon || 0) + 1;
+            if (accuracy === 100 && raceTotalAnswers > 0) profile.perfectRaces = (profile.perfectRaces || 0) + 1;
+            checkBadges(profile);
+            saveUserProfile(profile);
+            updateUserStats();
+            document.getElementById('raceContent').style.display = 'none';
+            document.getElementById('raceResults').style.display = 'block';
+            document.getElementById('raceResultMessage').textContent = won ? '🏆 You Won!' : '💨 Opponent Won!';
+            document.getElementById('raceResultDetail').textContent = `${raceCorrectAnswers}/${raceTotalAnswers} (${accuracy}%)`;
+            document.getElementById('raceXpEarned').textContent = '+' + raceXpEarned;
+            raceMode = false;
+        }
+
+        function endRaceMode() {
+            clearInterval(raceTimerInterval);
+            document.getElementById('raceContent').style.display = 'none';
+            document.getElementById('raceResults').style.display = 'none';
+            updateDashboard();
+        }
+
+        function checkBadges(profile) {
+            badges.forEach(badge => {
+                if (profile.badges && profile.badges.includes(badge.id)) return;
+                const stats = { racesCompleted: profile.racesCompleted || 0, racesWon: profile.racesWon || 0, winStreak: profile.winStreak || 0, perfectRaces: profile.perfectRaces || 0, raceXP: profile.raceXP || 0 };
+                if (badge.condition.includes('>=')) {
+                    const [stat, value] = badge.condition.split('>=');
+                    if (stats[stat.trim()] >= parseInt(value)) {
+                        profile.badges = profile.badges || [];
+                        profile.badges.push(badge.id);
+                    }
+                }
+            });
+        }
+
+        // ===== SHARED BOARD =====
+        function getSharedBoard() {
+            const board = localStorage.getItem('brainbit_shared_board');
+            return board ? JSON.parse(board) : [];
+        }
+
+        function saveSharedBoard(board) {
+            localStorage.setItem('brainbit_shared_board', JSON.stringify(board));
+        }
+
+        function postSharedNote() {
+            const input = document.getElementById('sharedNoteInput');
+            const subject = document.getElementById('shareSubject').value;
+            const text = input.value.trim();
+            if (!text) return;
+            const board = getSharedBoard();
+            board.push({
+                author: currentUser, subject: subject, content: text,
+                timestamp: Date.now()
+            });
+            saveSharedBoard(board);
+            input.value = '';
+            loadSharedBoard();
+        }
+
+        function loadSharedBoard() {
+            const board = getSharedBoard();
+            let html = '';
+            if (board.length === 0) {
+                html = '<p style="color: var(--muted); text-align: center; padding: 20px;">No shared notes yet. Be the first!</p>';
+            } else {
+                board.reverse().forEach((note) => {
+                    const date = new Date(note.timestamp).toLocaleString();
+                    html += `<div class="message"><div class="author">${note.author} • ${note.subject}</div><div class="text">${note.content}</div><div class="timestamp">${date}</div></div>`;
+                });
+            }
+            document.getElementById('sharedBoardArea').innerHTML = html;
+        }
+
+        // ===== PRIVATE NOTES =====
+        function postPrivateNote() {
+            const input = document.getElementById('privateNoteInput');
+            const subject = document.getElementById('privateSubject').value;
+            const text = input.value.trim();
+            if (!text) return;
+            const profile = getUserProfile();
+            profile.privateNotes = profile.privateNotes || [];
+            profile.privateNotes.push({
+                subject: subject, content: text, timestamp: Date.now()
+            });
+            saveUserProfile(profile);
+            input.value = '';
+            loadPrivateNotes();
+        }
+
+        function loadPrivateNotes() {
+            const profile = getUserProfile();
+            const notes = profile.privateNotes || [];
+            const selectedSubject = document.getElementById('privateSubject').value;
+            const filtered = notes.filter(n => n.subject === selectedSubject);
+            let html = '';
+            if (filtered.length === 0) {
+                html = '<p style="color: var(--muted); text-align: center; padding: 20px;">No notes for this subject.</p>';
+            } else {
+                filtered.reverse().forEach((note) => {
+                    const date = new Date(note.timestamp).toLocaleString();
+                    html += `<div class="message"><div class="author">My Note • ${note.subject}</div><div class="text">${note.content}</div><div class="timestamp">${date}</div></div>`;
+                });
+            }
+            document.getElementById('privateNotesArea').innerHTML = html;
+        }
+
+        // ===== DASHBOARD =====
+        function calculateTopicAnalytics() {
+            const profile = getUserProfile();
+            const quizHistory = profile.quizHistory || [];
+            const topicScores = {};
+            quizHistory.forEach(entry => {
+                if (!topicScores[entry.topic]) {
+                    topicScores[entry.topic] = { correct: 0, total: 0 };
+                }
+                topicScores[entry.topic].total++;
+                if (entry.correct) topicScores[entry.topic].correct++;
+            });
+            const topicAverages = {};
+            Object.entries(topicScores).forEach(([topic, scores]) => {
+                topicAverages[topic] = Math.round((scores.correct / scores.total) * 100);
+            });
+            return topicAverages;
+        }
+
+        function calculateTopicErrors() {
+            const profile = getUserProfile();
+            const quizHistory = profile.quizHistory || [];
+            const topicErrors = {};
+            quizHistory.forEach(entry => {
+                if (!topicErrors[entry.topic]) topicErrors[entry.topic] = 0;
+                if (!entry.correct) topicErrors[entry.topic]++;
+            });
+            return topicErrors;
+        }
+
+        function getDaysSincePracticed(subject) {
+            const profile = getUserProfile();
+            const lastPracticed = profile.lastPracticed && profile.lastPracticed[subject];
+            if (!lastPracticed) return null;
+            const today = new Date();
+            const lastDate = new Date(lastPracticed);
+            const diffDays = Math.ceil((today - lastDate) / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+
+        function updateDashboard() {
+            const profile = getUserProfile();
+            document.getElementById('dashStreak').textContent = profile.streak || 0;
+            document.getElementById('dashStudyXP').textContent = profile.studyXP || 0;
+            document.getElementById('dashRaceXP').textContent = profile.raceXP || 0;
+            document.getElementById('dashQuizzes').textContent = profile.quizzesCompleted || 0;
+            const analytics = calculateTopicAnalytics();
+            let analyticsHtml = Object.keys(analytics).length === 0 ? '<p style="color: var(--muted); text-align: center;">No data yet</p>' : '';
+            Object.entries(analytics).sort((a, b) => b[1] - a[1]).forEach(([topic, avg]) => {
+                analyticsHtml += `<div class="topic-item"><span>${topic}</span><span class="avg-score">${avg}%</span></div>`;
+            });
+            document.getElementById('topicAnalyticsList').innerHTML = analyticsHtml;
+            const topicErrors = calculateTopicErrors();
+            let weakHtml = '';
+            Object.entries(topicErrors).sort((a, b) => b[1] - a[1]).forEach(([topic, errors]) => {
+                if (errors > 0) weakHtml += `<div class="topic-item"><span>${topic}</span><span class="errors">${errors}</span></div>`;
+            });
+            document.getElementById('weakTopicsList').innerHTML = weakHtml || '<p style="color: var(--success); text-align: center;">✅ Perfect!</p>';
+            let subjectHtml = '';
+            ['Chemistry', 'Biology'].forEach(subject => {
+                const daysSince = getDaysSincePracticed(subject);
+                if (daysSince === null) {
+                    subjectHtml += `<div class="topic-item"><span>${subject}</span><span style="color: var(--danger);">Not started</span></div>`;
+                } else if (daysSince >= 3) {
+                    subjectHtml += `<div class="topic-item"><span>${subject}</span><span class="warning-badge">⚠️ ${daysSince}d</span></div>`;
+                } else {
+                    subjectHtml += `<div class="topic-item"><span>${subject}</span><span class="days-ago">${daysSince}d ✓</span></div>`;
+                }
+            });
+            document.getElementById('subjectPracticeList').innerHTML = subjectHtml;
+        }
+
+        // ===== COSMETICS =====
+        function displayCosmetics() {
+            const profile = getUserProfile();
+            document.getElementById('shopRaceXP').textContent = profile.raceXP || 0;
+            let colorsHtml = '', themesHtml = '', tracksHtml = '';
+            cosmetics.carColors.forEach(item => {
+                const unlocked = profile.unlockedCosmetics && profile.unlockedCosmetics.includes(item.id);
+                const costText = item.default ? 'Default' : item.cost + ' XP';
+                colorsHtml += `<div class="cosmetic-item ${unlocked ? 'unlocked' : ''}" onclick="${unlocked ? '' : `unlockCosmetic('${item.id}', ${item.cost})`}"><div class="cosmetic-emoji">${item.emoji}</div><div class="cosmetic-name">${item.name}</div><div class="cosmetic-cost">${costText}</div></div>`;
+            });
+            cosmetics.themes.forEach(item => {
+                const unlocked = profile.unlockedCosmetics && profile.unlockedCosmetics.includes(item.id);
+                const costText = item.default ? 'Default' : item.cost + ' XP';
+                themesHtml += `<div class="cosmetic-item ${unlocked ? 'unlocked' : ''}" onclick="${unlocked ? '' : `unlockCosmetic('${item.id}', ${item.cost})`}"><div class="cosmetic-emoji">${item.emoji}</div><div class="cosmetic-name">${item.name}</div><div class="cosmetic-cost">${costText}</div></div>`;
+            });
+            cosmetics.tracks.forEach(item => {
+                const unlocked = profile.unlockedCosmetics && profile.unlockedCosmetics.includes(item.id);
+                const costText = item.default ? 'Default' : item.cost + ' XP';
+                tracksHtml += `<div class="cosmetic-item ${unlocked ? 'unlocked' : ''}" onclick="${unlocked ? '' : `unlockCosmetic('${item.id}', ${item.cost})`}"><div class="cosmetic-emoji">${item.emoji}</div><div class="cosmetic-name">${item.name}</div><div class="cosmetic-cost">${costText}</div></div>`;
+            });
+            let badgesHtml = '';
+            badges.forEach(badge => {
+                const unlocked = profile.badges && profile.badges.includes(badge.id);
+                badgesHtml += `<div class="badge ${unlocked ? 'unlocked' : 'locked'}"><div class="emoji">${badge.emoji}</div><div class="name">${badge.name}</div></div>`;
+            });
+            document.getElementById('carColorsContainer').innerHTML = colorsHtml;
+            document.getElementById('themesContainer').innerHTML = themesHtml;
+            document.getElementById('tracksContainer').innerHTML = tracksHtml;
+            document.getElementById('badgesContainer').innerHTML = badgesHtml;
+        }
+
+        function unlockCosmetic(id, cost) {
+            const profile = getUserProfile();
+            if ((profile.raceXP || 0) < cost) {
+                alert('Not enough Race XP!');
+                return;
+            }
+            profile.raceXP -= cost;
+            profile.unlockedCosmetics = profile.unlockedCosmetics || [];
+            profile.unlockedCosmetics.push(id);
+            saveUserProfile(profile);
+            updateUserStats();
+            displayCosmetics();
+            alert('Unlocked!');
+        }
+
+        function switchProfile() {
+            localStorage.removeItem('currentUser');
+            location.reload();
+        }
+    </script>
+</body>
+</html>
